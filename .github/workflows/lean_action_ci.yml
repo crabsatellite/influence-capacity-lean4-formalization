@@ -117,6 +117,10 @@ jobs:
                   raise SystemExit(f"released proof cache hash drifted: {path}")
           PY
 
+      - name: Download pinned Mathlib cache
+        run: lake exe cache get
+        timeout-minutes: 10
+
       - name: Replay top-level paper endpoints
         run: python verify_current_paper.py --check --cache-only
         timeout-minutes: 15
