@@ -203,20 +203,30 @@ def check_theorem_map() -> None:
         )
 
 
-def check_kernel() -> None:
-    print(
-        run(
-            [
-                "lake",
-                "build",
-                "InfluenceCapacity.CurrentPaper.PublicationRoot",
-                "InfluenceCapacity.CurrentPaper.TheoremMap",
-                "InfluenceCapacity.CurrentPaper.AxiomAudit",
-                "InfluenceCapacity.CurrentPaper.SemanticMutationAudit",
-            ]
-        ),
-        end="",
-    )
+def check_kernel(*, cache_only: bool) -> None:
+    if cache_only:
+        cache_root = ROOT / ".lake" / "build" / "lib" / "InfluenceCapacity" / "CurrentPaper"
+        missing = [
+            path.stem
+            for path in sorted(CURRENT.glob("*.lean"))
+            if not (cache_root / f"{path.stem}.olean").is_file()
+        ]
+        if missing:
+            raise SystemExit(f"released Lean cache is incomplete: {missing}")
+    else:
+        print(
+            run(
+                [
+                    "lake",
+                    "build",
+                    "InfluenceCapacity.CurrentPaper.PublicationRoot",
+                    "InfluenceCapacity.CurrentPaper.TheoremMap",
+                    "InfluenceCapacity.CurrentPaper.AxiomAudit",
+                    "InfluenceCapacity.CurrentPaper.SemanticMutationAudit",
+                ]
+            ),
+            end="",
+        )
     strict = ["lake", "env", "lean", "--trust=0", "-DwarningAsError=true"]
     run(strict + ["InfluenceCapacity/CurrentPaper/PublicationRoot.lean"])
     run(strict + ["InfluenceCapacity/CurrentPaper/TheoremMap.lean"])
@@ -237,9 +247,12 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--lean-stdin", action="store_true")
     parser.add_argument("--check", action="store_true")
+    parser.add_argument("--cache-only", action="store_true")
     args = parser.parse_args()
     if args.lean_stdin == args.check:
         raise SystemExit("choose exactly one of --lean-stdin or --check")
+    if args.cache_only and not args.check:
+        raise SystemExit("--cache-only requires --check")
     if args.lean_stdin:
         source = sys.stdin.read()
         completed = subprocess.run(
@@ -253,7 +266,7 @@ def main() -> int:
         return completed.returncode
     check_source_policy()
     check_theorem_map()
-    check_kernel()
+    check_kernel(cache_only=args.cache_only)
     print("current_paper_formalization=passed")
     print("current_paper_theorem_map=17")
     print("current_paper_derivation_map=38")
