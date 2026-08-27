@@ -1,0 +1,35 @@
+import InfluenceCapacity.CurrentPaper.Contracts
+import InfluenceCapacity.CurrentPaper.Status
+
+/-! Top-level theorem and status checks for the theory paper. -/
+
+namespace InfluenceCapacity.CurrentPaper
+
+#check Contracts.protocolDefinitionContract
+#check Contracts.continuityAssumptionContract
+#check Contracts.strictMonotonicityAssumptionContract
+#check Contracts.coordinateScalingAssumptionContract
+#check Contracts.cobbDouglasCharacterizationContract
+#check Contracts.dimensionNeutralRepresentationContract
+#check Contracts.relaxationDiagnosticsContract
+#check Contracts.boundaryAnnihilationContract
+#check Contracts.boundaryDivergenceContract
+#check Contracts.finiteShareElasticityContract
+#check Contracts.tullockMechanismFactorizationContract
+#check Contracts.finiteShareElasticityLimitContract
+#check Contracts.dependenceElasticityContract
+#check Contracts.smallShareApproximationContract
+#check Contracts.aggregatePathContract
+#check Contracts.aggregateThresholdTimeContract
+#check Contracts.coupledDynamicsDefinitionContract
+#check Contracts.hittingTimeFormulaContract
+#check Contracts.diagonalCrossingUniquenessContract
+#check Contracts.diagonalCrossingOrderContract
+#check Contracts.diagonalHittingTimesContract
+#check Contracts.hittingTimeSensitivityContract
+#check Contracts.smallCouplingOrderPreservationContract
+#check Contracts.dynamicRegimeDefinitionContract
+#check Contracts.lockedDynamicRegimeDefinitionContract
+#check Ledger.currentPaper_status_gate
+
+end InfluenceCapacity.CurrentPaper

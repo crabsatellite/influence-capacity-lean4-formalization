@@ -1,0 +1,29 @@
+import InfluenceCapacity.CurrentPaper.Contracts
+
+open InfluenceCapacity.CurrentPaper
+
+#print axioms Contracts.protocolDefinitionContract
+#print axioms Contracts.continuityAssumptionContract
+#print axioms Contracts.strictMonotonicityAssumptionContract
+#print axioms Contracts.coordinateScalingAssumptionContract
+#print axioms Contracts.cobbDouglasCharacterizationContract
+#print axioms Contracts.dimensionNeutralRepresentationContract
+#print axioms Contracts.relaxationDiagnosticsContract
+#print axioms Contracts.boundaryAnnihilationContract
+#print axioms Contracts.boundaryDivergenceContract
+#print axioms Contracts.finiteShareElasticityContract
+#print axioms Contracts.tullockMechanismFactorizationContract
+#print axioms Contracts.finiteShareElasticityLimitContract
+#print axioms Contracts.dependenceElasticityContract
+#print axioms Contracts.smallShareApproximationContract
+#print axioms Contracts.aggregatePathContract
+#print axioms Contracts.aggregateThresholdTimeContract
+#print axioms Contracts.coupledDynamicsDefinitionContract
+#print axioms Contracts.hittingTimeFormulaContract
+#print axioms Contracts.diagonalCrossingUniquenessContract
+#print axioms Contracts.diagonalCrossingOrderContract
+#print axioms Contracts.diagonalHittingTimesContract
+#print axioms Contracts.hittingTimeSensitivityContract
+#print axioms Contracts.smallCouplingOrderPreservationContract
+#print axioms Contracts.dynamicRegimeDefinitionContract
+#print axioms Contracts.lockedDynamicRegimeDefinitionContract
