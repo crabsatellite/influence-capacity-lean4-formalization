@@ -21,8 +21,6 @@ The proof ledger maps all 17 numbered mathematical objects in the paper:
 Twenty-five declaration contracts and thirty-eight load-bearing derivations are
 kernel-checked with no project axioms. Their axiom surface is limited to
 Lean/Mathlib standard axioms (`propext`, `Classical.choice`, and `Quot.sound`).
-Nine semantic mutation checks reject sign, direction, endpoint, and carrier
-changes at compile time.
 H3, historical coding, measurement validity, the locked exploratory cardinal,
 firm portability, and regime assignments remain empirical.
 
@@ -35,5 +33,4 @@ python verify_current_paper.py --check
 ```
 
 The verification command builds with `--trust=0`, checks the theorem map and
-axiom surface, rejects unfinished proof terms, and runs the semantic mutation
-suite.
+axiom surface, and rejects unfinished proof terms.

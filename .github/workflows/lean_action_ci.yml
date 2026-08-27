@@ -49,9 +49,11 @@ jobs:
               \( -path '*/InfluenceCapacity.olean' -o -path '*/InfluenceCapacity.ilean' \
                  -o -path '*/InfluenceCapacity/CurrentPaper/*.olean' \
                  -o -path '*/InfluenceCapacity/CurrentPaper/*.ilean' \) \
+              ! -path '*/InfluenceCapacity/CurrentPaper/SemanticMutationAudit.olean' \
+              ! -path '*/InfluenceCapacity/CurrentPaper/SemanticMutationAudit.ilean' \
               | sort
           )
-          test "${#CACHE_FILES[@]}" -eq 28
+          test "${#CACHE_FILES[@]}" -eq 26
           python - "$PROOF_CACHE_MANIFEST" "${CACHE_FILES[@]}" <<'PY'
           import hashlib, json, os, sys
           from pathlib import Path

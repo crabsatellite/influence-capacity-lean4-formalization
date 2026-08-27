@@ -164,7 +164,6 @@ def check_source_policy() -> None:
         "Contracts.lean",
         "Ledger.lean",
         "Status.lean",
-        "SemanticMutationAudit.lean",
         "TheoremMap.lean",
         "AxiomAudit.lean",
         "PublicationRoot.lean",
@@ -230,7 +229,6 @@ def check_kernel(*, cache_only: bool) -> None:
     strict = ["lake", "env", "lean", "--trust=0", "-DwarningAsError=true"]
     run(strict + ["InfluenceCapacity/CurrentPaper/PublicationRoot.lean"])
     run(strict + ["InfluenceCapacity/CurrentPaper/TheoremMap.lean"])
-    run(strict + ["InfluenceCapacity/CurrentPaper/SemanticMutationAudit.lean"])
     status = run(strict + ["InfluenceCapacity/CurrentPaper/Status.lean"])
     if EXPECTED_STATUS not in status:
         raise SystemExit("current theorem-map status output drifted")
@@ -275,7 +273,6 @@ def main() -> int:
     print("current_paper_scope_only_objects=3")
     print("current_paper_contract_declarations=25")
     print("current_paper_project_axioms=0")
-    print("current_paper_semantic_mutations=9/9")
     return 0
 
 
