@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parent
 CURRENT = ROOT / "InfluenceCapacity" / "CurrentPaper"
 
 EXPECTED_STATUS = (
-    "current-paper theorem map: entries=17 closed=17 unfinished=0 scopeOnly=3"
+    "current-paper theorem map: entries=18 closed=18 unfinished=0 scopeOnly=3"
 )
 EXPECTED_CONTRACTS = {
     "protocolDefinitionContract",
@@ -167,6 +167,8 @@ def check_source_policy() -> None:
         "TheoremMap.lean",
         "AxiomAudit.lean",
         "PublicationRoot.lean",
+        "FirstCrossing.lean",
+        "SemanticMutationAudit.lean",
     }
     if {path.name for path in files} != required_files:
         raise SystemExit("current-paper formal source roster drifted")
@@ -202,42 +204,47 @@ def check_theorem_map() -> None:
         )
 
 
+import hashlib
+import json
+def digest(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+def source_identity():
+    files = [ROOT/'lean-toolchain',ROOT/'lake-manifest.json',ROOT/'lakefile.lean',ROOT/'InfluenceCapacity.lean',*sorted(CURRENT.glob('*.lean'))]
+    return {p.relative_to(ROOT).as_posix():digest(p) for p in files}
+
 def check_kernel(*, cache_only: bool) -> None:
-    if cache_only:
-        cache_root = ROOT / ".lake" / "build" / "lib" / "InfluenceCapacity" / "CurrentPaper"
-        missing = [
-            path.stem
-            for path in sorted(CURRENT.glob("*.lean"))
-            if not (cache_root / f"{path.stem}.olean").is_file()
-        ]
-        if missing:
-            raise SystemExit(f"released Lean cache is incomplete: {missing}")
-    else:
-        print(
-            run(
-                [
-                    "lake",
-                    "build",
-                    "InfluenceCapacity.CurrentPaper.PublicationRoot",
-                    "InfluenceCapacity.CurrentPaper.TheoremMap",
-                    "InfluenceCapacity.CurrentPaper.AxiomAudit",
-                    "InfluenceCapacity.CurrentPaper.SemanticMutationAudit",
-                ]
-            ),
-            end="",
-        )
-    strict = ["lake", "env", "lean", "--trust=0", "-DwarningAsError=true"]
-    run(strict + ["InfluenceCapacity/CurrentPaper/PublicationRoot.lean"])
-    run(strict + ["InfluenceCapacity/CurrentPaper/TheoremMap.lean"])
+    cache_root = ROOT / ".lake" / "build" / "lib" / "InfluenceCapacity" / "CurrentPaper"
+    receipt = ROOT / ".lake" / "build" / "current-sources.json"
+    files = sorted(CURRENT.glob("*.lean"))
+    if not cache_only:
+        print(run(["lake","build","InfluenceCapacity"]),end="")
+    missing = [p.stem for p in files if not (cache_root / (p.stem + ".olean")).is_file()]
+    if missing:
+        raise SystemExit(f"Missing modules {missing}")
+    state = {"source":source_identity(),"compiled":{p.stem:digest(cache_root/(p.stem+".olean")) for p in files}}
+    if cache_only and (not receipt.is_file() or json.loads(receipt.read_bytes())!=state):
+        raise SystemExit("This cache does not match a checked local build. Run --check.")
+    strict = ["lake","env","lean","--trust=0","-DwarningAsError=true"]
+    for module in ["PublicationRoot","TheoremMap","FirstCrossing","SemanticMutationAudit"]:
+        run(strict + [f"InfluenceCapacity/CurrentPaper/{module}.lean"])
     status = run(strict + ["InfluenceCapacity/CurrentPaper/Status.lean"])
     if EXPECTED_STATUS not in status:
-        raise SystemExit("current theorem-map status output drifted")
-    axioms = run(strict + ["InfluenceCapacity/CurrentPaper/AxiomAudit.lean"])
-    if axioms.count("depends on axioms:") != len(EXPECTED_CONTRACTS):
-        raise SystemExit("current-paper axiom-audit endpoint count drifted")
-    if re.search(r"depends on axioms:\s*\[[^\]]*InfluenceCapacity\.CurrentPaper", axioms, re.DOTALL):
-        raise SystemExit("current-paper endpoint depends on a project axiom")
-
+        raise SystemExit("Theorem-map inventory drifted")
+    audit_path=CURRENT/'AxiomAudit.lean'
+    audit=run(strict+[str(audit_path.relative_to(ROOT))])
+    checks=re.findall(r"^#print axioms (\S+)",audit_path.read_text(encoding="utf8"),re.M)
+    if len(set(checks))!=31 or len(checks)!=31:
+        raise SystemExit("Unexpected audit inventory")
+    for key in checks:
+        name='InfluenceCapacity.CurrentPaper.'+key
+        hit=re.search("'"+re.escape(name)+r"' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",audit)
+        if not hit or not set((hit[1]or'').replace(',',' ').split()) <= {'propext','Classical.choice','Quot.sound'}:
+            raise SystemExit("Unexpected dependency for "+name)
+    print(audit)
+    if not cache_only:
+        receipt.write_text(json.dumps(state,indent=2)+"\n",encoding="utf8")
+    print("checked_modules=14 checked_declarations=31")
 
 def main() -> int:
     if hasattr(sys.stdout, "reconfigure"):
@@ -265,14 +272,7 @@ def main() -> int:
     check_source_policy()
     check_theorem_map()
     check_kernel(cache_only=args.cache_only)
-    print("current_paper_formalization=passed")
-    print("current_paper_theorem_map=17")
-    print("current_paper_derivation_map=38")
-    print("current_paper_closed_objects=17")
-    print("current_paper_unfinished_objects=0")
-    print("current_paper_scope_only_objects=3")
-    print("current_paper_contract_declarations=25")
-    print("current_paper_project_axioms=0")
+    print("selected_contracts_and_extensions=passed")
     return 0
 
 

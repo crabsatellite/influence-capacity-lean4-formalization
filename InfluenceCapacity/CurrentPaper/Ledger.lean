@@ -1,9 +1,10 @@
+import InfluenceCapacity.CurrentPaper.SemanticMutationAudit
 import InfluenceCapacity.CurrentPaper.Contracts
 
 /-!
 # Proof-carrying current-paper ledger
 
-Every numbered mathematical object in the publication manuscript is either a
+Each listed item in the theory manuscript is either a
 literal definition/model assumption, a proof term of its exact proposition, or
 an explicit empirical/interpretive `scopeOnly` entry.  There is no editable
 closed flag.
@@ -194,6 +195,23 @@ theorem smallCouplingOrderClaim_proved : SmallCouplingOrderClaim := by
   exact Contracts.smallCouplingOrderPreservationContract
     D A x0 threshold hx0 hthreshold hbelow hD hdistinct
 
+def FirstHitClaim : Prop :=
+  ∀ (D : Fin 3 → ℝ) (A : Matrix3) (x0 threshold : Fin 3 → ℝ),
+    (∀ k, 0 < x0 k) → (∀ k, 0 < threshold k) →
+    (∀ k, threshold k < x0 k) → (∀ k, 0 < D k) →
+    (∀ i j, i ≠ j →
+      diagonalBaseTimes D x0 threshold i ≠
+        diagonalBaseTimes D x0 threshold j) →
+    ∀ H : ℝ, (∀ k, diagonalBaseTimes D x0 threshold k < H) →
+    ∃ δ : ℝ, 0 < δ ∧ ∀ ε : ℝ, |ε| < δ →
+      ∃ t : Fin 3 → ℝ, SameStrictOrder (diagonalBaseTimes D x0 threshold) t ∧
+       ∀ k, 0 < t k ∧ t k < H ∧
+         IsLeast {s : ℝ | 0 ≤ s ∧ thresholdResidual D A x0 threshold k s ε ≤ 0} (t k)
+
+theorem firstHitClaim_proved : FirstHitClaim := firstCrossingBefore
+
+def UnionClaim : Prop := ∀ u : ℝ, AttainableUnion u ↔ 11/16 ≤ u ∧ u ≤ 1
+
 def currentPaperEntries : List Entry := [
   ⟨1, "def:protocol", "Scope and measurement protocol", .definition,
     "Contracts.protocolDefinitionContract", .definitional⟩,
@@ -232,12 +250,14 @@ def currentPaperEntries : List Entry := [
     "Contracts.diagonalHittingTimesContract",
     .proved DiagonalHittingTimesClaim diagonalHittingTimesClaim_proved⟩,
   ⟨15, "thm:perturbation", "Robustness under small coupling", .theorem,
-    "Contracts.smallCouplingOrderPreservationContract",
-    .proved SmallCouplingOrderClaim smallCouplingOrderClaim_proved⟩,
+    "firstCrossingBefore",
+    .proved FirstHitClaim firstHitClaim_proved⟩,
   ⟨16, "remark:perturbation-domain", "Domain of perturbation result", .remark,
     "scope-only domain interpretation", .scopeOnly "interpretive domain boundary"⟩,
   ⟨17, "def:regime", "Ex-ante dynamic regime", .definition,
-    "Contracts.lockedDynamicRegimeDefinitionContract", .definitional⟩
+    "Contracts.lockedDynamicRegimeDefinitionContract", .definitional⟩,
+  ⟨18, "prop:union", "Sharp attainable union interval", .proposition,
+    "union_range", .proved UnionClaim union_range⟩
 ]
 
 def currentPaperClosed : List Entry :=
@@ -251,8 +271,8 @@ def currentPaperScopeOnly : List Entry :=
 
 def currentPaperLabels : List String := currentPaperEntries.map (·.label)
 
-theorem currentPaper_count : currentPaperEntries.length = 17 := by decide
-theorem currentPaper_all_closed : currentPaperClosed.length = 17 := by decide
+theorem currentPaper_count : currentPaperEntries.length = 18 := by decide
+theorem currentPaper_all_closed : currentPaperClosed.length = 18 := by decide
 theorem currentPaper_no_unfinished : currentPaperUnfinished.length = 0 := by decide
 theorem currentPaper_scope_count : currentPaperScopeOnly.length = 3 := by decide
 theorem currentPaper_labels_nodup : currentPaperLabels.Nodup := by decide

@@ -62,12 +62,12 @@ def scaleCoordinate {n : ℕ} (x : Fin n → ℝ) (k : Fin n) (lambda : ℝ) :
     Fin n → ℝ := replaceCoordinate x k (lambda * x k)
 
 /-- The manuscript's three scalar-aggregator assumptions, stated independently
-of the still-open characterization proof. -/
+of the dimension-neutral characterization proof. -/
 structure ScalarAggregatorAssumptions (n : ℕ) where
   F : (Fin n → ℝ) → ℝ
   h : Fin n → ℝ → ℝ
   positive : ∀ x, PositiveOrthant x → 0 < F x
-  continuous : Continuous F
+  continuous : ContinuousOn F {x | PositiveOrthant x}
   strictCoordinateMonotonicity :
     ∀ (x : Fin n → ℝ) (k : Fin n) (u v : ℝ),
       PositiveOrthant x → 0 < u → u < v →

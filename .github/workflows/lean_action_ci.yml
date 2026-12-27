@@ -1,128 +1,20 @@
 name: CI
-
-on:
-  push:
-  pull_request:
-  workflow_dispatch:
-    inputs:
-      publish_cache:
-        description: Publish the source-bound proof cache release
-        required: false
-        type: boolean
-        default: false
-
+on: [push, pull_request, workflow_dispatch]
 permissions:
-  contents: write
-
-env:
-  PROOF_CACHE_RELEASE: v2.0.0
-  PROOF_CACHE_ARCHIVE: InfluenceCapacity-olean-v2.0.0-lean4.16.0.tar.gz
-  PROOF_CACHE_MANIFEST: InfluenceCapacity-olean-v2.0.0-manifest.json
-  PROOF_CACHE_SUMS: InfluenceCapacity-olean-v2.0.0-SHA256SUMS.txt
-
+  contents: read
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
-      - name: Install elan
+      - name: Install Lean toolchain manager
         run: |
-          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
-          echo "$HOME/.elan/bin" >> $GITHUB_PATH
-
-      - name: Restore verified bootstrap cache
-        if: github.event_name == 'workflow_dispatch' && inputs.publish_cache
-        uses: actions/cache@v4
-        with:
-          path: .lake
-          key: lake-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lakefile.lean', 'lakefile.toml', 'lake-manifest.json') }}
-
-      - name: Publish source-bound proof cache
-        if: github.event_name == 'workflow_dispatch' && inputs.publish_cache
-        env:
-          GH_TOKEN: ${{ github.token }}
-        shell: bash
-        run: |
-          mapfile -t CACHE_FILES < <(
-            find .lake/build/lib -type f \
-              \( -path '*/InfluenceCapacity.olean' -o -path '*/InfluenceCapacity.ilean' \
-                 -o -path '*/InfluenceCapacity/CurrentPaper/*.olean' \
-                 -o -path '*/InfluenceCapacity/CurrentPaper/*.ilean' \) \
-              ! -path '*/InfluenceCapacity/CurrentPaper/SemanticMutationAudit.olean' \
-              ! -path '*/InfluenceCapacity/CurrentPaper/SemanticMutationAudit.ilean' \
-              | sort
-          )
-          test "${#CACHE_FILES[@]}" -eq 26
-          python - "$PROOF_CACHE_MANIFEST" "${CACHE_FILES[@]}" <<'PY'
-          import hashlib, json, os, sys
-          from pathlib import Path
-
-          output = Path(sys.argv[1])
-          files = [Path(name) for name in sys.argv[2:]]
-          payload = {
-              "schema_version": 1,
-              "source_commit": os.environ["GITHUB_SHA"],
-              "lean_toolchain": Path("lean-toolchain").read_text(encoding="utf-8").strip(),
-              "files": [
-                  {
-                      "path": path.as_posix(),
-                      "bytes": path.stat().st_size,
-                      "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
-                  }
-                  for path in files
-              ],
-          }
-          output.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-          PY
-          tar -czf "$PROOF_CACHE_ARCHIVE" "${CACHE_FILES[@]}"
-          sha256sum "$PROOF_CACHE_ARCHIVE" "$PROOF_CACHE_MANIFEST" > "$PROOF_CACHE_SUMS"
-          gh release create "$PROOF_CACHE_RELEASE" \
-            --target "$GITHUB_SHA" \
-            --title "Influence Capacity Lean cache v2.0.0" \
-            --notes "Source-bound Lean 4.16.0 proof cache for the current paper formalization." \
-            "$PROOF_CACHE_ARCHIVE" "$PROOF_CACHE_MANIFEST" "$PROOF_CACHE_SUMS"
-
-      - name: Download released proof cache
-        env:
-          GH_TOKEN: ${{ github.token }}
-        shell: bash
-        run: |
-          mkdir -p proof-cache-download
-          gh release download "$PROOF_CACHE_RELEASE" \
-            --dir proof-cache-download \
-            --pattern "$PROOF_CACHE_ARCHIVE" \
-            --pattern "$PROOF_CACHE_MANIFEST" \
-            --pattern "$PROOF_CACHE_SUMS"
-          cd proof-cache-download
-          sha256sum -c "$PROOF_CACHE_SUMS"
-          cd ..
-          tar -xzf "proof-cache-download/$PROOF_CACHE_ARCHIVE"
-
-      - name: Verify released cache binding
-        shell: bash
-        run: |
-          python - "proof-cache-download/$PROOF_CACHE_MANIFEST" <<'PY'
-          import hashlib, json, os, sys
-          from pathlib import Path
-
-          payload = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
-          if payload.get("source_commit") != os.environ["GITHUB_SHA"]:
-              raise SystemExit("released proof cache commit does not match checkout")
-          if payload.get("lean_toolchain") != Path("lean-toolchain").read_text(encoding="utf-8").strip():
-              raise SystemExit("released proof cache toolchain does not match checkout")
-          for item in payload.get("files", []):
-              path = Path(item["path"])
-              if not path.is_file() or path.stat().st_size != item["bytes"]:
-                  raise SystemExit(f"released proof cache file missing or size drifted: {path}")
-              if hashlib.sha256(path.read_bytes()).hexdigest() != item["sha256"]:
-                  raise SystemExit(f"released proof cache hash drifted: {path}")
-          PY
-
-      - name: Download pinned Mathlib cache
+          set -euo pipefail
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Restore pinned mathlib dependencies
         run: lake exe cache get
-        timeout-minutes: 10
-
-      - name: Replay top-level paper endpoints
-        run: python verify_current_paper.py --check --cache-only
-        timeout-minutes: 15
+      - name: Check current sources and proof dependencies
+        run: python3 verify_current_paper.py --check
+      - name: Check the local replay
+        run: python3 verify_current_paper.py --check --cache-only

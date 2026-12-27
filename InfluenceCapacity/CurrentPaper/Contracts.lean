@@ -31,7 +31,7 @@ theorem protocolDefinitionContract (P : MeasurementProtocol) :
   measurementProtocol_fields_exact P
 
 theorem continuityAssumptionContract (n : ℕ)
-    (P : ScalarAggregatorAssumptions n) : Continuous P.F :=
+    (P : ScalarAggregatorAssumptions n) : ContinuousOn P.F {x | PositiveOrthant x} :=
   P.continuous
 
 theorem strictMonotonicityAssumptionContract (n : ℕ)

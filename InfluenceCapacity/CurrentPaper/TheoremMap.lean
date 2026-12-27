@@ -1,3 +1,4 @@
+import InfluenceCapacity.CurrentPaper.SemanticMutationAudit
 import InfluenceCapacity.CurrentPaper.Status
 
 open InfluenceCapacity.CurrentPaper
@@ -118,3 +119,11 @@ open InfluenceCapacity.CurrentPaper
 
 #check Ledger.currentPaperEntries
 #check Ledger.currentPaper_status_gate
+
+open InfluenceCapacity.CurrentPaper
+#check union_range
+#check nonidentification
+#check elasticity_row_test
+#check diagonal_gap_protected
+#check firstCrossingOrder
+#check firstCrossingBefore

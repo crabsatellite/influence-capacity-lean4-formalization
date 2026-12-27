@@ -1,3 +1,4 @@
+import InfluenceCapacity.CurrentPaper.SemanticMutationAudit
 import InfluenceCapacity.CurrentPaper.Contracts
 
 open InfluenceCapacity.CurrentPaper
@@ -27,3 +28,11 @@ open InfluenceCapacity.CurrentPaper
 #print axioms Contracts.smallCouplingOrderPreservationContract
 #print axioms Contracts.dynamicRegimeDefinitionContract
 #print axioms Contracts.lockedDynamicRegimeDefinitionContract
+
+open InfluenceCapacity.CurrentPaper
+#print axioms union_range
+#print axioms nonidentification
+#print axioms elasticity_row_test
+#print axioms diagonal_gap_protected
+#print axioms firstCrossingOrder
+#print axioms firstCrossingBefore
